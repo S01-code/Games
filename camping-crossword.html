@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camping Crossword Puzzle</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #2d5a27;
+    --moss: #4a7c59;
+    --leaf: #6db56c;
+    --sky: #87ceeb;
+    --campfire: #e8732a;
+    --ember: #f4c842;
+    --bark: #8b5e3c;
+    --cream: #fdf6e3;
+    --night: #1a2e1a;
+    --correct: #6db56c;
+    --wrong: #e05555;
+    --cell-size: 38px;
+    --gap: 2px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--night);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Stars background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 40%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 45% 10%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 30%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 75% 20%, white 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 85% 8%, rgba(255,255,255,0.9) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 45%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 55%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 70%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 75%, rgba(255,255,255,0.8) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Tree silhouettes */
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 120px;
+    background: linear-gradient(to top, var(--forest) 0%, transparent 100%);
+    clip-path: polygon(
+      0% 100%, 0% 70%, 3% 40%, 6% 70%, 8% 30%, 11% 60%, 13% 20%, 16% 50%, 18% 10%,
+      21% 45%, 23% 0%, 26% 40%, 28% 15%, 31% 50%, 33% 5%, 36% 45%, 38% 20%,
+      40% 55%, 42% 10%, 45% 50%, 48% 25%, 50% 60%, 52% 15%, 55% 55%, 57% 20%,
+      59% 50%, 62% 5%, 65% 40%, 67% 15%, 70% 45%, 72% 0%, 75% 35%, 77% 10%,
+      80% 40%, 82% 20%, 85% 55%, 87% 30%, 90% 65%, 92% 40%, 95% 70%, 97% 45%, 100% 60%, 100% 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    padding: 20px;
+    padding-bottom: 140px;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 0 20px;
+  }
+
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    color: var(--ember);
+    text-shadow: 0 0 30px rgba(232,115,42,0.6), 2px 2px 0 var(--bark);
+    letter-spacing: 2px;
+  }
+
+  header .subtitle {
+    color: var(--leaf);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    opacity: 0.9;
+  }
+
+  .campfire-icon {
+    font-size: 2rem;
+    animation: flicker 1.5s infinite alternate;
+  }
+
+  @keyframes flicker {
+    0% { transform: scale(1) rotate(-2deg); filter: brightness(1); }
+    100% { transform: scale(1.1) rotate(2deg); filter: brightness(1.3); }
+  }
+
+  /* Score bar */
+  .score-bar {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .score-chip {
+    background: rgba(45,90,39,0.7);
+    border: 2px solid var(--moss);
+    border-radius: 30px;
+    padding: 6px 18px;
+    color: var(--cream);
+    font-weight: 800;
+    font-size: 0.9rem;
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .score-chip span { color: var(--ember); font-size: 1.1rem; }
+
+  .btn {
+    font-family: 'Fredoka One', cursive;
+    border: none;
+    border-radius: 24px;
+    padding: 8px 22px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .btn-check {
+    background: linear-gradient(135deg, var(--campfire), var(--ember));
+    color: white;
+    box-shadow: 0 4px 15px rgba(232,115,42,0.4);
+  }
+
+  .btn-check:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(232,115,42,0.5); }
+
+  .btn-clear {
+    background: rgba(139,94,60,0.5);
+    color: var(--cream);
+    border: 2px solid var(--bark);
+  }
+
+  .btn-clear:hover { background: rgba(139,94,60,0.8); }
+
+  .btn-reveal {
+    background: rgba(74,124,89,0.5);
+    color: var(--cream);
+    border: 2px solid var(--moss);
+  }
+
+  .btn-reveal:hover { background: rgba(74,124,89,0.8); }
+
+  /* Main layout */
+  .game-layout {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* Grid */
+  .grid-container {
+    background: rgba(26,46,26,0.8);
+    border: 3px solid var(--moss);
+    border-radius: 16px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(109,181,108,0.2);
+  }
+
+  #crossword-grid {
+    display: grid;
+    gap: var(--gap);
+    position: relative;
+  }
+
+  .cell-wrapper {
+    position: relative;
+    width: var(--cell-size);
+    height: var(--cell-size);
+  }
+
+  .cell-wrapper.blocked {
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .cell-number {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--forest);
+    z-index: 2;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  input.cell {
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--moss);
+    background: var(--cream);
+    text-align: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.05rem;
+    color: var(--night);
+    text-transform: uppercase;
+    caret-color: transparent;
+    outline: none;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    border-radius: 3px;
+    padding: 0;
+    padding-top: 8px; /* room for number */
+  }
+
+  input.cell:focus {
+    background: #fff9e6;
+    border-color: var(--campfire);
+    box-shadow: 0 0 0 2px rgba(232,115,42,0.3);
+    z-index: 3;
+  }
+
+  input.cell.highlighted {
+    background: #e8f5e9;
+    border-color: var(--leaf);
+  }
+
+  input.cell.correct {
+    background: #c8e6c9;
+    border-color: var(--correct);
+    color: var(--forest);
+  }
+
+  input.cell.wrong {
+    background: #ffcdd2;
+    border-color: var(--wrong);
+    animation: shake 0.3s;
+  }
+
+  input.cell.revealed {
+    background: #fff3e0;
+    border-color: var(--ember);
+    color: var(--campfire);
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  /* Clues panel */
+  .clues-panel {
+    background: rgba(26,46,26,0.8);
+    border: 3px solid var(--moss);
+    border-radius: 16px;
+    padding: 20px;
+    min-width: 260px;
+    max-width: 300px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    flex: 1;
+  }
+
+  .clues-section { margin-bottom: 20px; }
+
+  .clues-section h3 {
+    font-family: 'Fredoka One', cursive;
+    color: var(--ember);
+    font-size: 1.2rem;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-bottom: 2px solid var(--bark);
+    padding-bottom: 6px;
+  }
+
+  .clue-item {
+    display: flex;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    color: var(--cream);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .clue-item:hover { background: rgba(74,124,89,0.3); }
+
+  .clue-item.active-clue {
+    background: rgba(232,115,42,0.25);
+    color: var(--ember);
+  }
+
+  .clue-item.solved-clue {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  .clue-num {
+    font-family: 'Fredoka One', cursive;
+    color: var(--ember);
+    min-width: 22px;
+    font-size: 0.9rem;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-60px);
+    background: var(--forest);
+    color: var(--cream);
+    border: 2px solid var(--leaf);
+    border-radius: 30px;
+    padding: 10px 28px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    z-index: 100;
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Win overlay */
+  #win-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.5s;
+  }
+
+  #win-overlay.show { display: flex; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .win-card {
+    background: linear-gradient(135deg, var(--forest), var(--night));
+    border: 3px solid var(--ember);
+    border-radius: 24px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(232,115,42,0.4);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .win-card h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.5rem;
+    color: var(--ember);
+    margin-bottom: 10px;
+    text-shadow: 0 0 20px rgba(232,115,42,0.6);
+  }
+
+  .win-card p {
+    color: var(--cream);
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    :root { --cell-size: 30px; }
+    .clues-panel { max-width: 100%; }
+    .cell-number { font-size: 7px; }
+    input.cell { font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="campfire-icon">🏕️</div>
+    <h1>Camping Crossword</h1>
+    <div class="subtitle">Outdoor Adventure Puzzle</div>
+  </header>
+
+  <div class="score-bar">
+    <div class="score-chip">✅ Solved: <span id="solved-count">0</span> / <span id="total-count">0</span></div>
+    <button class="btn btn-check" onclick="checkAll()">🔥 Check All</button>
+    <button class="btn btn-reveal" onclick="revealSelected()">🌲 Reveal Word</button>
+    <button class="btn btn-clear" onclick="clearAll()">🧹 Clear All</button>
+  </div>
+
+  <div class="game-layout">
+    <div class="grid-container">
+      <div id="crossword-grid"></div>
+    </div>
+    <div class="clues-panel">
+      <div class="clues-section">
+        <h3>↔ Across</h3>
+        <div id="across-clues"></div>
+      </div>
+      <div class="clues-section">
+        <h3>↕ Down</h3>
+        <div id="down-clues"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="win-overlay">
+  <div class="win-card">
+    <h2>🎉 You Did It!</h2>
+    <p>The campsite is ready — all words found!</p>
+    <button class="btn btn-check" onclick="clearAll(); document.getElementById('win-overlay').classList.remove('show')">Play Again</button>
+  </div>
+</div>
+
+<script>
+// =====================
+// PUZZLE DEFINITION
+// =====================
+const WORDS = [
+  // ACROSS
+  { num: 3,  dir: 'across', answer: 'BACKPACK',  row: 1,  col: 1,  clue: 'Bag for carrying camping gear.' },
+  { num: 4,  dir: 'across', answer: 'FLASHLIGHT', row: 3,  col: 0,  clue: 'Handheld light source.' },
+  { num: 5,  dir: 'across', answer: 'STOOL',     row: 5,  col: 2,  clue: 'Portable seat used around the campsite.' },
+  { num: 7,  dir: 'across', answer: 'SLEEPINGBAG', row: 7, col: 0, clue: 'Keeps you warm while sleeping outside.' },
+  { num: 8,  dir: 'across', answer: 'SUNSCREEN', row: 8,  col: 3,  clue: 'Lotion to protect skin from the sun.' },
+  { num: 10, dir: 'across', answer: 'BINOCULARS', row: 10, col: 3, clue: 'Used to see distant objects clearly.' },
+  { num: 11, dir: 'across', answer: 'HIKING',    row: 11, col: 4,  clue: 'Walking long distances in nature.' },
+  { num: 16, dir: 'across', answer: 'STAKES',    row: 13, col: 4,  clue: 'Holds the tent to the ground.' },
+  { num: 17, dir: 'across', answer: 'CAMPFIRE',  row: 15, col: 4,  clue: 'Fire for warmth and cooking.' },
+  // DOWN
+  { num: 1,  dir: 'down',   answer: 'MAP',       row: 0,  col: 4,  clue: 'Guide to help find your way.' },
+  { num: 2,  dir: 'down',   answer: 'SMORES',    row: 0,  col: 7,  clue: 'Sweet treat roasted over a fire.' },
+  { num: 6,  dir: 'down',   answer: 'CANTEEN',   row: 6,  col: 9,  clue: 'Container for carrying drinking water.' },
+  { num: 9,  dir: 'down',   answer: 'FISHING',   row: 7,  col: 6,  clue: 'Catching fish for food or fun.' },
+  { num: 12, dir: 'down',   answer: 'BUGS',      row: 10, col: 12, clue: 'Bugs commonly found outdoors.' },
+  { num: 13, dir: 'down',   answer: 'COMPASS',   row: 10, col: 13, clue: 'Tool for navigation.' },
+  { num: 14, dir: 'down',   answer: 'LANTERN',   row: 11, col: 4,  clue: 'Portable light for the campsite.' },
+  { num: 15, dir: 'down',   answer: 'LOGS',      row: 11, col: 7,  clue: 'Wood used to build a fire.' },
+  { num: 16, dir: 'down',   answer: 'TENT',      row: 12, col: 5,  clue: 'Shelter used for sleeping outdoors.' },
+];
+
+// =====================
+// BUILD GRID
+// =====================
+let ROWS = 0, COLS = 0;
+WORDS.forEach(w => {
+  if (w.dir === 'across') {
+    ROWS = Math.max(ROWS, w.row + 1);
+    COLS = Math.max(COLS, w.col + w.answer.length);
+  } else {
+    ROWS = Math.max(ROWS, w.row + w.answer.length);
+    COLS = Math.max(COLS, w.col + 1);
+  }
+});
+
+const grid = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+// null = blocked, cell object = active
+
+WORDS.forEach(w => {
+  for (let i = 0; i < w.answer.length; i++) {
+    const r = w.dir === 'across' ? w.row : w.row + i;
+    const c = w.dir === 'across' ? w.col + i : w.col;
+    if (!grid[r][c]) grid[r][c] = { answer: w.answer[i], number: null, words: [] };
+    grid[r][c].words.push({ num: w.num, dir: w.dir });
+    if (i === 0 && !grid[r][c].number) grid[r][c].number = w.num;
+    else if (i === 0 && grid[r][c].number !== w.num) {
+      // both across and down start here — keep lower number or handle conflicts
+    }
+  }
+});
+
+// Assign numbers properly
+const numMap = {};
+WORDS.forEach(w => {
+  const key = `${w.row}-${w.col}`;
+  if (!numMap[key]) numMap[key] = w.num;
+  else numMap[key] = Math.min(numMap[key], w.num);
+});
+for (const key in numMap) {
+  const [r, c] = key.split('-').map(Number);
+  if (grid[r][c]) grid[r][c].number = numMap[key];
+}
+
+// =====================
+// RENDER GRID
+// =====================
+let selectedCell = null;
+let currentDir = 'across';
+let currentWord = null;
+
+function renderGrid() {
+  const gridEl = document.getElementById('crossword-grid');
+  gridEl.style.gridTemplateColumns = `repeat(${COLS}, var(--cell-size))`;
+  gridEl.style.gridTemplateRows = `repeat(${ROWS}, var(--cell-size))`;
+  gridEl.innerHTML = '';
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'cell-wrapper';
+      wrapper.dataset.row = r;
+      wrapper.dataset.col = c;
+
+      if (!grid[r][c]) {
+        wrapper.classList.add('blocked');
+        gridEl.appendChild(wrapper);
+        continue;
+      }
+
+      if (grid[r][c].number) {
+        const numEl = document.createElement('div');
+        numEl.className = 'cell-number';
+        numEl.textContent = grid[r][c].number;
+        wrapper.appendChild(numEl);
+      }
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 1;
+      input.className = 'cell';
+      input.dataset.row = r;
+      input.dataset.col = c;
+      input.autocomplete = 'off';
+      input.autocorrect = 'off';
+      input.spellcheck = false;
+
+      input.addEventListener('click', () => onCellClick(r, c, input));
+      input.addEventListener('keydown', (e) => onKeyDown(e, r, c));
+      input.addEventListener('input', (e) => onInput(e, r, c));
+
+      wrapper.appendChild(input);
+      gridEl.appendChild(wrapper);
+    }
+  }
+
+  document.getElementById('total-count').textContent = WORDS.length;
+}
+
+function getInput(r, c) {
+  return document.querySelector(`input[data-row="${r}"][data-col="${c}"]`);
+}
+
+function onCellClick(r, c, input) {
+  if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+    // Toggle direction
+    const cell = grid[r][c];
+    const hasAcross = cell.words.some(w => w.dir === 'across');
+    const hasDown = cell.words.some(w => w.dir === 'down');
+    if (hasAcross && hasDown) {
+      currentDir = currentDir === 'across' ? 'down' : 'across';
+    }
+  } else {
+    selectedCell = { r, c };
+    const cell = grid[r][c];
+    const hasAcross = cell.words.some(w => w.dir === 'across');
+    const hasDown = cell.words.some(w => w.dir === 'down');
+    if (!hasAcross && hasDown) currentDir = 'down';
+    else if (hasAcross && !hasDown) currentDir = 'across';
+  }
+  highlightWord(r, c);
+  input.focus();
+}
+
+function highlightWord(r, c) {
+  // Clear all highlights
+  document.querySelectorAll('input.cell').forEach(el => {
+    el.classList.remove('highlighted');
+    if (!el.classList.contains('correct') && !el.classList.contains('wrong') && !el.classList.contains('revealed')) {
+    }
+  });
+
+  const cell = grid[r][c];
+  const wordDef = cell.words.find(w => w.dir === currentDir) || cell.words[0];
+  if (!wordDef) return;
+  currentWord = WORDS.find(w => w.num === wordDef.num && w.dir === wordDef.dir);
+  if (!currentWord) return;
+
+  // Highlight all cells of this word
+  for (let i = 0; i < currentWord.answer.length; i++) {
+    const wr = currentWord.dir === 'across' ? currentWord.row : currentWord.row + i;
+    const wc = currentWord.dir === 'across' ? currentWord.col + i : currentWord.col;
+    const inp = getInput(wr, wc);
+    if (inp) inp.classList.add('highlighted');
+  }
+
+  // Update clue highlights
+  document.querySelectorAll('.clue-item').forEach(el => el.classList.remove('active-clue'));
+  const clueEl = document.getElementById(`clue-${currentWord.dir}-${currentWord.num}`);
+  if (clueEl) {
+    clueEl.classList.add('active-clue');
+    clueEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function onInput(e, r, c) {
+  const input = e.target;
+  const val = input.value.toUpperCase();
+  input.value = val.slice(-1);
+
+  if (input.value) {
+    // Remove wrong/correct class on new input
+    input.classList.remove('correct', 'wrong');
+    advanceCursor(r, c);
+  }
+}
+
+function onKeyDown(e, r, c) {
+  const key = e.key;
+
+  if (key === 'Backspace') {
+    const input = getInput(r, c);
+    if (input.value === '') {
+      e.preventDefault();
+      moveCursor(r, c, -1);
+    } else {
+      input.value = '';
+      input.classList.remove('correct', 'wrong', 'revealed');
+    }
+    return;
+  }
+
+  if (key === 'ArrowRight') { e.preventDefault(); moveToCell(r, c + 1); }
+  if (key === 'ArrowLeft')  { e.preventDefault(); moveToCell(r, c - 1); }
+  if (key === 'ArrowDown')  { e.preventDefault(); moveToCell(r + 1, c); }
+  if (key === 'ArrowUp')    { e.preventDefault(); moveToCell(r - 1, c); }
+  if (key === 'Tab') {
+    e.preventDefault();
+    nextWord(e.shiftKey ? -1 : 1);
+  }
+}
+
+function moveToCell(r, c) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS || !grid[r][c]) return;
+  selectedCell = { r, c };
+  highlightWord(r, c);
+  const inp = getInput(r, c);
+  if (inp) inp.focus();
+}
+
+function advanceCursor(r, c) {
+  if (!currentWord) return;
+  const nextR = currentWord.dir === 'across' ? r : r + 1;
+  const nextC = currentWord.dir === 'across' ? c + 1 : c;
+  if (nextR < ROWS && nextC < COLS && grid[nextR][nextC]) {
+    selectedCell = { r: nextR, c: nextC };
+    highlightWord(nextR, nextC);
+    const inp = getInput(nextR, nextC);
+    if (inp) inp.focus();
+  }
+}
+
+function moveCursor(r, c, delta) {
+  if (!currentWord) return;
+  const nextR = currentWord.dir === 'across' ? r : r + delta;
+  const nextC = currentWord.dir === 'across' ? c + delta : c;
+  if (nextR >= 0 && nextR < ROWS && nextC >= 0 && nextC < COLS && grid[nextR][nextC]) {
+    selectedCell = { r: nextR, c: nextC };
+    highlightWord(nextR, nextC);
+    const inp = getInput(nextR, nextC);
+    if (inp) inp.focus();
+  }
+}
+
+function nextWord(delta) {
+  const idx = WORDS.findIndex(w => w === currentWord);
+  const next = WORDS[(idx + delta + WORDS.length) % WORDS.length];
+  currentWord = next;
+  currentDir = next.dir;
+  selectedCell = { r: next.row, c: next.col };
+  highlightWord(next.row, next.col);
+  const inp = getInput(next.row, next.col);
+  if (inp) inp.focus();
+}
+
+// =====================
+// CLUES
+// =====================
+function renderClues() {
+  const acrossEl = document.getElementById('across-clues');
+  const downEl = document.getElementById('down-clues');
+  acrossEl.innerHTML = '';
+  downEl.innerHTML = '';
+
+  WORDS.forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'clue-item';
+    div.id = `clue-${w.dir}-${w.num}`;
+    div.innerHTML = `<span class="clue-num">${w.num}.</span><span>${w.clue}</span>`;
+    div.onclick = () => {
+      currentDir = w.dir;
+      selectedCell = { r: w.row, c: w.col };
+      highlightWord(w.row, w.col);
+      const inp = getInput(w.row, w.col);
+      if (inp) inp.focus();
+    };
+    if (w.dir === 'across') acrossEl.appendChild(div);
+    else downEl.appendChild(div);
+  });
+}
+
+// =====================
+// CHECK / REVEAL / CLEAR
+// =====================
+function checkAll() {
+  let allCorrect = true;
+  let solvedWords = 0;
+
+  WORDS.forEach(w => {
+    let wordCorrect = true;
+    for (let i = 0; i < w.answer.length; i++) {
+      const r = w.dir === 'across' ? w.row : w.row + i;
+      const c = w.dir === 'across' ? w.col + i : w.col;
+      const inp = getInput(r, c);
+      if (!inp) continue;
+      if (inp.classList.contains('revealed')) continue;
+      const val = inp.value.toUpperCase();
+      if (val === w.answer[i]) {
+        inp.classList.remove('wrong');
+        inp.classList.add('correct');
+      } else if (val !== '') {
+        inp.classList.remove('correct');
+        inp.classList.add('wrong');
+        wordCorrect = false;
+        allCorrect = false;
+      } else {
+        wordCorrect = false;
+        allCorrect = false;
+      }
+    }
+    if (wordCorrect) {
+      solvedWords++;
+      const clueEl = document.getElementById(`clue-${w.dir}-${w.num}`);
+      if (clueEl) clueEl.classList.add('solved-clue');
+    }
+  });
+
+  document.getElementById('solved-count').textContent = solvedWords;
+
+  if (allCorrect) {
+    setTimeout(() => document.getElementById('win-overlay').classList.add('show'), 600);
+  } else {
+    showToast(`✅ ${solvedWords} words correct!`);
+  }
+}
+
+function revealSelected() {
+  if (!currentWord) { showToast('Select a word first!'); return; }
+  for (let i = 0; i < currentWord.answer.length; i++) {
+    const r = currentWord.dir === 'across' ? currentWord.row : currentWord.row + i;
+    const c = currentWord.dir === 'across' ? currentWord.col + i : currentWord.col;
+    const inp = getInput(r, c);
+    if (inp) {
+      inp.value = currentWord.answer[i];
+      inp.classList.remove('wrong', 'correct');
+      inp.classList.add('revealed');
+    }
+  }
+  updateSolvedCount();
+  showToast('🌲 Word revealed!');
+}
+
+function clearAll() {
+  document.querySelectorAll('input.cell').forEach(inp => {
+    inp.value = '';
+    inp.classList.remove('correct', 'wrong', 'revealed', 'highlighted');
+  });
+  document.querySelectorAll('.clue-item').forEach(el => el.classList.remove('solved-clue', 'active-clue'));
+  document.getElementById('solved-count').textContent = '0';
+  selectedCell = null;
+  currentWord = null;
+}
+
+function updateSolvedCount() {
+  let solvedWords = 0;
+  WORDS.forEach(w => {
+    let ok = true;
+    for (let i = 0; i < w.answer.length; i++) {
+      const r = w.dir === 'across' ? w.row : w.row + i;
+      const c = w.dir === 'across' ? w.col + i : w.col;
+      const inp = getInput(r, c);
+      if (!inp || inp.value.toUpperCase() !== w.answer[i]) { ok = false; break; }
+    }
+    if (ok) solvedWords++;
+  });
+  document.getElementById('solved-count').textContent = solvedWords;
+}
+
+// =====================
+// TOAST
+// =====================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// =====================
+// INIT
+// =====================
+renderGrid();
+renderClues();
+</script>
+</body>
+</html>

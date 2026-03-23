@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Game Collection</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0f0f0f; font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; color: white; }
+h1 { font-family: 'Bebas Neue', cursive; font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: 6px; background: linear-gradient(135deg, #f5f5f5, #999); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+.sub { color: #555; font-size: 0.85rem; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 40px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; max-width: 900px; width: 100%; }
+.card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 28px 24px; cursor: pointer; transition: all 0.2s; text-decoration: none; display: block; }
+.card:hover { transform: translateY(-4px); border-color: var(--c); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+.card-emoji { font-size: 2.5rem; margin-bottom: 14px; display: block; }
+.card-title { font-family: 'Bebas Neue', cursive; font-size: 1.6rem; letter-spacing: 2px; color: var(--c); margin-bottom: 6px; }
+.card-desc { color: #777; font-size: 0.83rem; line-height: 1.5; }
+.card-tag { display: inline-block; margin-top: 14px; background: rgba(255,255,255,0.05); border: 1px solid #333; border-radius: 20px; padding: 3px 12px; font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #666; }
+.sec { width:100%;max-width:900px;font-family:'Bebas Neue',cursive;font-size:1rem;letter-spacing:4px;color:#444;margin:20px 0 12px;border-left:3px solid #333;padding-left:12px; }
+</style>
+</head>
+<body>
+<h1>Puzzle Games</h1>
+<div class="sub">6 games · Choose your challenge</div>
+<div class="sec">🔢 Number Puzzles</div>
+<div class="grid" style="max-width:900px">
+  <a class="card" style="--c:#e74c3c" href="sudoku.html"><span class="card-emoji">🔢</span><div class="card-title">Sudoku</div><div class="card-desc">Fill the 9×9 grid so every row, column and box contains digits 1–9. Three difficulty levels with timer, hints and notes mode.</div><span class="card-tag">Easy · Medium · Hard</span></a>
+</div>
+<div class="sec" style="margin-top:24px">📝 Crossword Puzzles</div>
+<div class="grid">
+  <a class="card" style="--c:#f9d423" href="corny-jokes-crossword.html"><span class="card-emoji">🌽</span><div class="card-title">Corny Jokes</div><div class="card-desc">Every clue is a groan-worthy dad joke. Can you figure out the punchlines? Warning: extremely corny!</div><span class="card-tag">13 Across · 9 Down</span></a>
+  <a class="card" style="--c:#42a5f5" href="neighborhood-crossword.html"><span class="card-emoji">🏘️</span><div class="card-title">Neighborhood</div><div class="card-desc">Explore community places like the bakery, park, hospital and library. Includes a helpful word bank!</div><span class="card-tag">6 Across · 9 Down · Word Bank</span></a>
+  <a class="card" style="--c:#c9547a" href="fairy-tales-crossword.html"><span class="card-emoji">✨</span><div class="card-title">Fairy Tales</div><div class="card-desc">A magical crossword featuring clues from Cinderella, Rapunzel, Snow White and other beloved fairy tales.</div><span class="card-tag">12 Across · 9 Down</span></a>
+  <a class="card" style="--c:#e67e22" href="fall-crossword.html"><span class="card-emoji">🍂</span><div class="card-title">Fall / Autumn</div><div class="card-desc">An autumnal crossword full of pumpkins, cinnamon, sweaters and harvest-time vocabulary.</div><span class="card-tag">13 Across · 14 Down</span></a>
+  <a class="card" style="--c:#27ae60" href="camping-crossword.html"><span class="card-emoji">🏕️</span><div class="card-title">Camping</div><div class="card-desc">Head into the wilderness with this outdoor adventure crossword. Tents, campfires, flashlights and more await.</div><span class="card-tag">9 Across · 9 Down</span></a>
+</div>
+</body>
+</html>

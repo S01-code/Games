@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fall Crossword</title>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --maple: #c0392b;
+  --pumpkin: #e67e22;
+  --amber: #d4a017;
+  --bark: #5d3a1a;
+  --forest: #1e4d2b;
+  --cream: #fdf6ec;
+  --warm-white: #fffbf5;
+  --muted: #8b6914;
+  --border: #d4a97a;
+  --hl: #fef3e2;
+  --cell-size: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--cream);
+  background-image: linear-gradient(135deg, rgba(192,57,43,0.03) 0%, transparent 50%, rgba(230,126,34,0.04) 100%);
+  font-family: 'Libre Baskerville', serif;
+  min-height: 100vh;
+  padding: 20px;
+}
+header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+header h1 {
+  font-family: 'Abril Fatface', cursive;
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: var(--maple);
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 rgba(192,57,43,0.15);
+}
+header .emoji-row { font-size: 1.6rem; margin-bottom: 4px; }
+header .sub {
+  font-style: italic;
+  color: var(--amber);
+  letter-spacing: 3px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+.toolbar {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  justify-content: center; margin-bottom: 16px;
+}
+.btn {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 0.78rem;
+  border: 1.5px solid var(--border);
+  background: var(--warm-white);
+  color: var(--bark);
+  padding: 7px 16px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  font-weight: 700;
+}
+.btn:hover { background: var(--pumpkin); color: white; border-color: var(--pumpkin); }
+.btn.primary { background: var(--maple); color: white; border-color: var(--maple); }
+.btn.primary:hover { background: #a93226; }
+.chip-bar {
+  display: flex; gap: 14px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 14px;
+}
+.chip {
+  background: var(--warm-white);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 14px;
+  font-size: 0.8rem;
+  color: var(--bark);
+  font-weight: 600;
+}
+.chip span { color: var(--maple); font-family: 'Abril Fatface', cursive; }
+.game-area {
+  display: flex; gap: 18px;
+  justify-content: center; align-items: flex-start;
+  flex-wrap: wrap; max-width: 1050px; margin: 0 auto;
+}
+.grid-wrap {
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: 4px 4px 0 rgba(192,57,43,0.1);
+  overflow-x: auto;
+}
+#grid { display: grid; gap: 2px; }
+.cell-wrap { width: var(--cell-size); height: var(--cell-size); position: relative; }
+.cell-wrap.blocked { pointer-events: none; }
+.cell-num {
+  position: absolute; top: 1px; left: 2px;
+  font-size: 7.5px; font-weight: 700;
+  color: var(--muted); z-index: 2; pointer-events: none;
+}
+input.fw-cell {
+  width: 100%; height: 100%;
+  border: 1.5px solid var(--border);
+  background: #fffdf9;
+  text-align: center;
+  font-family: 'Abril Fatface', cursive;
+  font-size: 0.88rem;
+  color: var(--bark);
+  text-transform: uppercase;
+  outline: none;
+  cursor: pointer;
+  caret-color: transparent;
+  padding-top: 9px;
+  transition: all 0.12s;
+  border-radius: 2px;
+}
+input.fw-cell:focus { background: white; border-color: var(--pumpkin); box-shadow: 0 0 0 2px rgba(230,126,34,0.2); z-index: 2; }
+input.fw-cell.hl { background: #fff3e0; border-color: #ffcc80; }
+input.fw-cell.correct { background: #e8f5e9; border-color: #66bb6a; }
+input.fw-cell.wrong { background: #ffebee; border-color: #ef9a9a; }
+input.fw-cell.revealed { background: #fff8e1; border-color: var(--amber); color: var(--pumpkin); }
+.clues-cols {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  flex: 1; min-width: 280px; max-width: 480px;
+}
+.clues-panel {
+  flex: 1; min-width: 130px;
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: 4px 4px 0 rgba(192,57,43,0.08);
+  max-height: 600px;
+  overflow-y: auto;
+}
+.clues-panel h3 {
+  font-family: 'Abril Fatface', cursive;
+  font-size: 1rem;
+  color: var(--maple);
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.clue {
+  display: flex; gap: 6px;
+  padding: 4px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--bark);
+  transition: background 0.12s;
+  font-family: 'Source Serif 4', serif;
+}
+.clue:hover { background: rgba(230,126,34,0.08); }
+.clue.active { background: rgba(192,57,43,0.1); color: var(--maple); font-weight: 600; }
+.clue.done { opacity: 0.38; text-decoration: line-through; }
+.clue-n { font-weight: 700; color: var(--pumpkin); min-width: 18px; font-size: 0.78rem; }
+/* toast */
+#toast {
+  position: fixed; top: 16px; left: 50%;
+  transform: translateX(-50%) translateY(-70px);
+  background: var(--bark); color: var(--cream);
+  padding: 10px 24px; border-radius: 4px;
+  font-size: 0.86rem; font-weight: 700;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 100; box-shadow: 3px 3px 0 rgba(93,58,26,0.3);
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+#win {
+  display: none; position: fixed; inset: 0;
+  background: rgba(253,246,236,0.95);
+  z-index: 200; align-items: center; justify-content: center;
+}
+#win.show { display: flex; }
+.win-inner { text-align: center; animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.win-inner h2 { font-family: 'Abril Fatface', cursive; font-size: 2.8rem; color: var(--maple); }
+.win-inner p { font-style: italic; color: var(--muted); margin: 8px 0 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="emoji-row">🍂 🍁 🎃 🍁 🍂</div>
+  <h1>FALL</h1>
+  <div class="sub">Crossword Puzzle</div>
+</header>
+<div class="chip-bar">
+  <div class="chip">Words: <span id="solved">0</span> / <span id="total">0</span></div>
+  <button class="btn primary" onclick="checkAll()">✓ Check All</button>
+  <button class="btn" onclick="revealWord()">🍂 Reveal Word</button>
+  <button class="btn" onclick="clearAll()">✕ Clear</button>
+</div>
+<div class="game-area">
+  <div class="grid-wrap">
+    <div id="grid"></div>
+  </div>
+  <div class="clues-cols">
+    <div class="clues-panel">
+      <h3>↔ Across</h3>
+      <div id="across-clues"></div>
+    </div>
+    <div class="clues-panel">
+      <h3>↕ Down</h3>
+      <div id="down-clues"></div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="win">
+  <div class="win-inner">
+    <h2>🍁 Harvest Complete! 🍁</h2>
+    <p>You've solved the Fall crossword puzzle!</p>
+    <button class="btn primary" onclick="clearAll();document.getElementById('win').classList.remove('show')">Play Again</button>
+  </div>
+</div>
+<script>
+const WORDS = [
+  // ACROSS
+  { num:2,  dir:'across', row:1,  col:1,  answer:'PUMPKIN',     clue:'A large, round, orange vegetable.' },
+  { num:5,  dir:'across', row:3,  col:0,  answer:'OWL',         clue:'Known for its hooting calls.' },
+  { num:7,  dir:'across', row:5,  col:1,  answer:'CINNAMON',    clue:'A popular fall spice.' },
+  { num:8,  dir:'across', row:5,  col:10, answer:'COLOR',       clue:'Foliage shade.' },
+  { num:11, dir:'across', row:8,  col:3,  answer:'BAT',         clue:'Nocturnal flier.' },
+  { num:16, dir:'across', row:10, col:0,  answer:'RAIN',        clue:'Provides hydration to crops.' },
+  { num:17, dir:'across', row:10, col:5,  answer:'HOTCOCOA',    clue:'A cocoa-based drink (2 words).' },
+  { num:19, dir:'across', row:12, col:2,  answer:'TEA',         clue:'Iced or hot; comes in a variety of flavors.' },
+  { num:20, dir:'across', row:13, col:0,  answer:'OVERCAST',    clue:'Meteorological term for heavy cloud cover.' },
+  { num:23, dir:'across', row:16, col:3,  answer:'VEGGIES',     clue:'Carrots and broccoli.' },
+  { num:26, dir:'across', row:16, col:11, answer:'OAK',         clue:'Maple or oak.' },
+  { num:27, dir:'across', row:18, col:0,  answer:'UMBRELLA',    clue:'Keeps you from getting soaked.' },
+  { num:28, dir:'across', row:19, col:4,  answer:'SQUASH',      clue:'Butternut or Acorn.' },
+  // DOWN
+  { num:1,  dir:'down',   row:0,  col:13, answer:'AUTUMN',      clue:'It follows summer and precedes winter.' },
+  { num:3,  dir:'down',   row:1,  col:3,  answer:'MIGRATION',   clue:'Geese often fly in V-shaped patterns during this event.' },
+  { num:4,  dir:'down',   row:1,  col:7,  answer:'WINDY',       clue:"Leaves swirl and dance in the air when it's ___." },
+  { num:5,  dir:'down',   row:3,  col:0,  answer:'OCTOBER',     clue:'10th month of the year.' },
+  { num:6,  dir:'down',   row:4,  col:2,  answer:'PIE',         clue:'Classic fall baked dessert.' },
+  { num:9,  dir:'down',   row:5,  col:12, answer:'ORCHARD',     clue:'A place where apple trees are cultivated.' },
+  { num:10, dir:'down',   row:7,  col:1,  answer:'SQUIRREL',    clue:'Small mammal known for storing food in trees.' },
+  { num:12, dir:'down',   row:8,  col:5,  answer:'FROST',       clue:'Can damage plants as temperatures plummet.' },
+  { num:13, dir:'down',   row:9,  col:8,  answer:'FLANNEL',     clue:'Often seen on shirts during the colder months (2 words).' },
+  { num:14, dir:'down',   row:10, col:10, answer:'SEPTEMBER',   clue:'The month fall begins.' },
+  { num:15, dir:'down',   row:11, col:6,  answer:'SWEATER',     clue:'Pullover or cardigan.' },
+  { num:18, dir:'down',   row:12, col:4,  answer:'NOVEMBER',    clue:'The month Daylight Savings Time ends for many.' },
+  { num:21, dir:'down',   row:14, col:9,  answer:'ACORN',       clue:"Chipmunk's treasure." },
+  { num:22, dir:'down',   row:15, col:11, answer:'CRISP',       clue:'Pleasantly cool or cold; ___ fall weather.' },
+  { num:24, dir:'down',   row:16, col:5,  answer:'SOUP',        clue:'Comfort food in a bowl.' },
+  { num:25, dir:'down',   row:16, col:7,  answer:'LEAVES',      clue:'They cover the ground in a blanket of red, orange, and yellow.' },
+];
+
+let ROWS=0, COLS=0;
+WORDS.forEach(w=>{
+  if(w.dir==='across'){ROWS=Math.max(ROWS,w.row+1);COLS=Math.max(COLS,w.col+w.answer.length);}
+  else{ROWS=Math.max(ROWS,w.row+w.answer.length);COLS=Math.max(COLS,w.col+1);}
+});
+
+const grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+WORDS.forEach(w=>{
+  for(let i=0;i<w.answer.length;i++){
+    const r=w.dir==='across'?w.row:w.row+i;
+    const c=w.dir==='across'?w.col+i:w.col;
+    if(!grid[r][c]) grid[r][c]={letter:w.answer[i],num:null,words:[]};
+    grid[r][c].words.push({num:w.num,dir:w.dir});
+  }
+});
+const numSet={};
+WORDS.forEach(w=>{const k=`${w.row}-${w.col}`;if(!numSet[k]) numSet[k]=w.num;else numSet[k]=Math.min(numSet[k],w.num);});
+for(const k in numSet){const[r,c]=k.split('-').map(Number);if(grid[r][c]) grid[r][c].num=numSet[k];}
+
+let selected=null,currentDir='across',currentWord=null;
+
+function renderGrid(){
+  const el=document.getElementById('grid');
+  el.style.display='grid';
+  el.style.gridTemplateColumns=`repeat(${COLS},var(--cell-size))`;
+  el.style.gap='2px';
+  el.innerHTML='';
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const wrap=document.createElement('div');
+      wrap.className='cell-wrap';
+      if(!grid[r][c]){wrap.classList.add('blocked');wrap.style.background='transparent';el.appendChild(wrap);continue;}
+      if(grid[r][c].num){const n=document.createElement('div');n.className='cell-num';n.textContent=grid[r][c].num;wrap.appendChild(n);}
+      const inp=document.createElement('input');
+      inp.type='text';inp.maxLength=1;inp.className='fw-cell';
+      inp.dataset.r=r;inp.dataset.c=c;inp.autocomplete='off';inp.spellcheck=false;
+      inp.addEventListener('click',()=>onCC(r,c,inp));
+      inp.addEventListener('keydown',e=>onKey(e,r,c));
+      inp.addEventListener('input',e=>{inp.value=inp.value.toUpperCase().slice(-1);inp.classList.remove('correct','wrong');if(inp.value) advance(r,c);});
+      wrap.appendChild(inp);el.appendChild(wrap);
+    }
+  }
+  document.getElementById('total').textContent=WORDS.length;
+}
+
+function getI(r,c){return document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);}
+
+function onCC(r,c,inp){
+  if(selected&&selected.r===r&&selected.c===c){
+    const cell=grid[r][c];
+    if(cell.words.some(w=>w.dir==='across')&&cell.words.some(w=>w.dir==='down'))
+      currentDir=currentDir==='across'?'down':'across';
+  } else {
+    selected={r,c};
+    const cell=grid[r][c];
+    const hasA=cell.words.some(w=>w.dir==='across'),hasD=cell.words.some(w=>w.dir==='down');
+    if(!hasA&&hasD) currentDir='down';
+    else if(hasA&&!hasD) currentDir='across';
+  }
+  hl(r,c);inp.focus();
+}
+
+function hl(r,c){
+  document.querySelectorAll('.fw-cell').forEach(i=>i.classList.remove('hl'));
+  const cell=grid[r][c];
+  const wd=cell.words.find(w=>w.dir===currentDir)||cell.words[0];
+  if(!wd) return;
+  currentWord=WORDS.find(w=>w.num===wd.num&&w.dir===wd.dir);
+  if(!currentWord) return;
+  for(let i=0;i<currentWord.answer.length;i++){
+    const wr=currentWord.dir==='across'?currentWord.row:currentWord.row+i;
+    const wc=currentWord.dir==='across'?currentWord.col+i:currentWord.col;
+    getI(wr,wc)?.classList.add('hl');
+  }
+  document.querySelectorAll('.clue').forEach(e=>e.classList.remove('active'));
+  const ce=document.getElementById(`clue-${currentWord.dir}-${currentWord.num}`);
+  if(ce){ce.classList.add('active');ce.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+
+function advance(r,c){
+  if(!currentWord) return;
+  const nr=currentWord.dir==='across'?r:r+1,nc=currentWord.dir==='across'?c+1:c;
+  if(nr<ROWS&&nc<COLS&&grid[nr][nc]){selected={r:nr,c:nc};hl(nr,nc);getI(nr,nc)?.focus();}
+}
+
+function onKey(e,r,c){
+  if(e.key==='Backspace'){
+    const inp=getI(r,c);
+    if(inp.value===''){e.preventDefault();const nr=currentWord?.dir==='across'?r:r-1,nc=currentWord?.dir==='across'?c-1:c;if(nr>=0&&nc>=0&&grid[nr][nc]){selected={r:nr,c:nc};hl(nr,nc);getI(nr,nc)?.focus();}}
+    else{inp.value='';inp.classList.remove('correct','wrong','revealed');}
+    return;
+  }
+  if(e.key==='Tab'){e.preventDefault();nextW(e.shiftKey?-1:1);return;}
+  const m={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowDown:[1,0],ArrowUp:[-1,0]};
+  if(m[e.key]){e.preventDefault();const[dr,dc]=m[e.key];const nr=r+dr,nc=c+dc;if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc]){selected={r:nr,c:nc};hl(nr,nc);getI(nr,nc)?.focus();}}
+}
+
+function nextW(d){
+  const idx=WORDS.findIndex(w=>w===currentWord);
+  const next=WORDS[(idx+d+WORDS.length)%WORDS.length];
+  currentWord=next;currentDir=next.dir;selected={r:next.row,c:next.col};
+  hl(next.row,next.col);getI(next.row,next.col)?.focus();
+}
+
+function renderClues(){
+  const ac=document.getElementById('across-clues'),dc=document.getElementById('down-clues');
+  ac.innerHTML='';dc.innerHTML='';
+  WORDS.forEach(w=>{
+    const d=document.createElement('div');d.className='clue';d.id=`clue-${w.dir}-${w.num}`;
+    d.innerHTML=`<span class="clue-n">${w.num}.</span><span>${w.clue}</span>`;
+    d.onclick=()=>{currentDir=w.dir;selected={r:w.row,c:w.col};hl(w.row,w.col);getI(w.row,w.col)?.focus();};
+    (w.dir==='across'?ac:dc).appendChild(d);
+  });
+}
+
+function checkAll(){
+  let sol=0;
+  WORDS.forEach(w=>{
+    let ok=true;
+    for(let i=0;i<w.answer.length;i++){
+      const r=w.dir==='across'?w.row:w.row+i,c=w.dir==='across'?w.col+i:w.col;
+      const inp=getI(r,c);if(!inp) continue;
+      if(inp.classList.contains('revealed')) continue;
+      if(inp.value.toUpperCase()===w.answer[i]){inp.classList.add('correct');inp.classList.remove('wrong');}
+      else if(inp.value){inp.classList.add('wrong');inp.classList.remove('correct');ok=false;}
+      else ok=false;
+    }
+    if(ok){sol++;document.getElementById(`clue-${w.dir}-${w.num}`)?.classList.add('done');}
+  });
+  document.getElementById('solved').textContent=sol;
+  if(sol===WORDS.length) setTimeout(()=>document.getElementById('win').classList.add('show'),600);
+  else showToast(`🍂 ${sol} / ${WORDS.length} words correct!`);
+}
+
+function revealWord(){
+  if(!currentWord){showToast('Select a word first!');return;}
+  const w=currentWord;
+  for(let i=0;i<w.answer.length;i++){
+    const r=w.dir==='across'?w.row:w.row+i,c=w.dir==='across'?w.col+i:w.col;
+    const inp=getI(r,c);
+    if(inp){inp.value=w.answer[i];inp.classList.remove('correct','wrong');inp.classList.add('revealed');}
+  }
+  showToast('🍂 Word revealed!');
+}
+
+function clearAll(){
+  document.querySelectorAll('.fw-cell').forEach(i=>{i.value='';i.classList.remove('correct','wrong','revealed','hl');});
+  document.querySelectorAll('.clue').forEach(e=>e.classList.remove('done','active'));
+  document.getElementById('solved').textContent='0';
+  selected=null;currentWord=null;
+}
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+renderGrid();renderClues();
+</script>
+</body>
+</html>

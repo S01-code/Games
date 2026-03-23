@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fairy Tales Crossword</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Lora:ital,wght@0,400;0,600;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rose: #c9547a;
+  --deep-rose: #8b2252;
+  --gold: #b8860b;
+  --cream: #fdf8f0;
+  --parchment: #f0e8d8;
+  --ink: #2c1810;
+  --muted: #7a6555;
+  --border: #c8b89a;
+  --cell-size: 36px;
+  --selected-bg: #c9547a;
+  --highlight-bg: #fce4ec;
+  --correct-bg: #e8f5e9;
+  --correct-border: #66bb6a;
+  --wrong-bg: #fce4ec;
+  --wrong-border: #ef5350;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--cream);
+  background-image:
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9547a' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  font-family: 'Lora', serif;
+  min-height: 100vh;
+  padding: 20px;
+}
+header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+header h1 {
+  font-family: 'Cinzel Decorative', cursive;
+  font-size: clamp(1.4rem, 4vw, 2.5rem);
+  color: var(--deep-rose);
+  text-shadow: 2px 2px 0 rgba(139,34,82,0.15);
+  line-height: 1.2;
+}
+header .sub {
+  font-family: 'Crimson Text', serif;
+  font-style: italic;
+  color: var(--gold);
+  font-size: 1rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.toolbar {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  justify-content: center; margin-bottom: 18px;
+}
+.btn {
+  font-family: 'Lora', serif;
+  font-size: 0.82rem;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--ink);
+  padding: 7px 18px;
+  cursor: pointer;
+  border-radius: 20px;
+  transition: all 0.15s;
+  font-weight: 600;
+}
+.btn:hover { background: var(--rose); color: white; border-color: var(--rose); }
+.btn.primary { background: var(--rose); color: white; border-color: var(--rose); }
+.btn.primary:hover { background: var(--deep-rose); border-color: var(--deep-rose); }
+.game-area {
+  display: flex; gap: 20px;
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.grid-wrap {
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 4px 20px rgba(139,34,82,0.1);
+}
+#grid { display: grid; gap: 2px; }
+.cell-wrap {
+  width: var(--cell-size); height: var(--cell-size);
+  position: relative;
+}
+.cell-wrap.blocked { pointer-events: none; }
+.cell-num {
+  position: absolute; top: 2px; left: 3px;
+  font-size: 8px; font-weight: 700;
+  color: var(--muted); z-index: 2;
+  pointer-events: none;
+  font-family: 'Crimson Text', serif;
+}
+input.xw-cell {
+  width: 100%; height: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--parchment);
+  text-align: center;
+  font-family: 'Cinzel Decorative', cursive;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: uppercase;
+  outline: none;
+  cursor: pointer;
+  caret-color: transparent;
+  padding-top: 10px;
+  transition: all 0.12s;
+  border-radius: 2px;
+}
+input.xw-cell:focus { background: white; border-color: var(--rose); box-shadow: 0 0 0 2px rgba(201,84,122,0.2); z-index: 2; }
+input.xw-cell.hl { background: var(--highlight-bg); border-color: #f48fb1; }
+input.xw-cell.correct { background: var(--correct-bg); border-color: var(--correct-border); }
+input.xw-cell.wrong { background: var(--wrong-bg); border-color: var(--wrong-border); }
+input.xw-cell.revealed { background: #fff3e0; border-color: var(--gold); color: var(--gold); }
+/* Clues */
+.clues-panel {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 4px 20px rgba(139,34,82,0.1);
+  max-width: 280px;
+  flex: 1;
+  min-width: 220px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+.clues-section { margin-bottom: 18px; }
+.clues-section h3 {
+  font-family: 'Cinzel Decorative', cursive;
+  font-size: 0.9rem;
+  color: var(--deep-rose);
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.clue {
+  display: flex; gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  transition: background 0.12s;
+  font-family: 'Crimson Text', serif;
+  font-size: 0.92rem;
+}
+.clue:hover { background: rgba(201,84,122,0.08); }
+.clue.active { background: rgba(201,84,122,0.15); color: var(--deep-rose); font-weight: 600; }
+.clue.done { opacity: 0.4; text-decoration: line-through; }
+.clue-n { font-weight: 700; color: var(--rose); min-width: 20px; font-family: 'Cinzel Decorative', cursive; font-size: 0.78rem; }
+.score-bar {
+  display: flex; gap: 16px; justify-content: center;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.chip {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 16px;
+  font-size: 0.82rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.chip span { color: var(--rose); font-family: 'Cinzel Decorative', cursive; }
+/* toast */
+#toast {
+  position: fixed; top: 16px; left: 50%;
+  transform: translateX(-50%) translateY(-70px);
+  background: var(--deep-rose); color: white;
+  padding: 10px 26px; border-radius: 20px;
+  font-size: 0.88rem; font-weight: 600;
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 100; box-shadow: 0 4px 20px rgba(139,34,82,0.3);
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+/* Win */
+#win {
+  display: none; position: fixed; inset: 0;
+  background: rgba(253,248,240,0.96);
+  z-index: 200; align-items: center; justify-content: center;
+}
+#win.show { display: flex; }
+.win-inner { text-align: center; animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.win-inner h2 {
+  font-family: 'Cinzel Decorative', cursive;
+  font-size: 2.5rem; color: var(--deep-rose);
+}
+.win-inner p { font-family: 'Crimson Text', serif; font-style: italic; color: var(--muted); font-size: 1.1rem; margin: 10px 0 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✨ Fairy Tales ✨</h1>
+  <div class="sub">Crossword Puzzle</div>
+</header>
+
+<div class="score-bar">
+  <div class="chip">Words: <span id="solved">0</span> / <span id="total">0</span></div>
+  <button class="btn primary" onclick="checkAll()">✓ Check All</button>
+  <button class="btn" onclick="revealWord()">💡 Reveal Word</button>
+  <button class="btn" onclick="clearAll()">✕ Clear</button>
+</div>
+
+<div class="game-area">
+  <div class="grid-wrap">
+    <div id="grid"></div>
+  </div>
+  <div class="clues-panel">
+    <div class="clues-section">
+      <h3>↔ Across</h3>
+      <div id="across-clues"></div>
+    </div>
+    <div class="clues-section">
+      <h3>↕ Down</h3>
+      <div id="down-clues"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="win">
+  <div class="win-inner">
+    <h2>✨ Happily Ever After! ✨</h2>
+    <p>You've solved the Fairy Tales crossword!</p>
+    <button class="btn primary" onclick="clearAll();document.getElementById('win').classList.remove('show')">Play Again</button>
+  </div>
+</div>
+
+<script>
+// Fairy Tales Crossword Data
+const WORDS = [
+  // ACROSS
+  { num:4,  dir:'across', row:3,  col:0, answer:'KING',       clue:'Father of the princess in fairy tales.' },
+  { num:5,  dir:'across', row:3,  col:5, answer:'READ',       clue:'What you do with words in a book.' },
+  { num:6,  dir:'across', row:5,  col:0, answer:'CAT',        clue:'An animal who wears boots in a fairy tale.' },
+  { num:7,  dir:'across', row:5,  col:3, answer:'SAVE',       clue:'To rescue someone from danger.' },
+  { num:8,  dir:'across', row:5,  col:7, answer:'LOVE',       clue:'Beauty and the Beast fell in ___.' },
+  { num:10, dir:'across', row:7,  col:0, answer:'TOWER',      clue:'Where Rapunzel was trapped.' },
+  { num:11, dir:'across', row:7,  col:7, answer:'RED',        clue:'The color of an apple.' },
+  { num:13, dir:'across', row:9,  col:3, answer:'MAGIC',      clue:'Magical words.' },
+  { num:18, dir:'across', row:11, col:3, answer:'AGO',        clue:"The witch cursed Sleeping Beauty a hundred years ___." },
+  { num:20, dir:'across', row:13, col:1, answer:'APPLE',      clue:'What Snow White ate that put her to sleep.' },
+  { num:21, dir:'across', row:14, col:5, answer:'KISS',       clue:'What breaks the curse in Sleeping Beauty.' },
+  { num:22, dir:'across', row:15, col:0, answer:'FAR',        clue:'The prince traveled ___ and wide to find Cinderella.' },
+  // DOWN
+  { num:1,  dir:'down',   row:0,  col:3, answer:'FICTION',    clue:'Made-up stories, like fairy tales.' },
+  { num:2,  dir:'down',   row:0,  col:6, answer:'TRUELOVES',  clue:'Ariel, Snow White, and Princess Aurora all needed ___ kiss.' },
+  { num:3,  dir:'down',   row:0,  col:8, answer:'BALL',       clue:'What Cinderella went to with a little help from her fairy godmother.' },
+  { num:7,  dir:'down',   row:5,  col:3, answer:'SEEDS',      clue:"Jack's magic beans were really ___." },
+  { num:9,  dir:'down',   row:5,  col:10,answer:'END',        clue:'The last word of many fairy tales.' },
+  { num:12, dir:'down',   row:8,  col:5, answer:'GLASS',      clue:"What Cinderella's slipper was made of." },
+  { num:14, dir:'down',   row:9,  col:7, answer:'EVER',       clue:'How fairy tales often end: "happily ___ after".' },
+  { num:15, dir:'down',   row:9,  col:9, answer:'BOOK',       clue:'What you read fairy tales from.' },
+  { num:16, dir:'down',   row:11, col:0, answer:'WOLF',       clue:'This animal tried to blow down the pigs\' houses.' },
+  { num:17, dir:'down',   row:11, col:2, answer:'HAIR',       clue:"Long, blonde part of Rapunzel's head that also serves as a ladder." },
+  { num:19, dir:'down',   row:11, col:11,answer:'WISH',       clue:'A dream or desire in fairy tales.' },
+];
+
+// Build grid dimensions
+let ROWS = 0, COLS = 0;
+WORDS.forEach(w => {
+  if (w.dir==='across') { ROWS=Math.max(ROWS,w.row+1); COLS=Math.max(COLS,w.col+w.answer.length); }
+  else { ROWS=Math.max(ROWS,w.row+w.answer.length); COLS=Math.max(COLS,w.col+1); }
+});
+
+const grid = Array.from({length:ROWS},()=>Array(COLS).fill(null));
+WORDS.forEach(w => {
+  for (let i=0;i<w.answer.length;i++) {
+    const r = w.dir==='across'?w.row:w.row+i;
+    const c = w.dir==='across'?w.col+i:w.col;
+    if(!grid[r][c]) grid[r][c]={letter:w.answer[i],num:null,words:[]};
+    grid[r][c].words.push({num:w.num,dir:w.dir});
+  }
+});
+
+// Assign cell numbers
+const numSet = {};
+WORDS.forEach(w => {
+  const key = `${w.row}-${w.col}`;
+  if(!numSet[key]) numSet[key]=w.num;
+  else numSet[key]=Math.min(numSet[key],w.num);
+});
+for(const k in numSet){
+  const [r,c]=k.split('-').map(Number);
+  if(grid[r][c]) grid[r][c].num=numSet[k];
+}
+
+let selected=null, currentDir='across', currentWord=null;
+
+function renderGrid(){
+  const el=document.getElementById('grid');
+  el.style.display='grid';
+  el.style.gridTemplateColumns=`repeat(${COLS},var(--cell-size))`;
+  el.style.gap='2px';
+  el.innerHTML='';
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const wrap=document.createElement('div');
+      wrap.className='cell-wrap';
+      if(!grid[r][c]){wrap.classList.add('blocked');wrap.style.background='transparent';el.appendChild(wrap);continue;}
+      if(grid[r][c].num){
+        const n=document.createElement('div');
+        n.className='cell-num';n.textContent=grid[r][c].num;
+        wrap.appendChild(n);
+      }
+      const inp=document.createElement('input');
+      inp.type='text';inp.maxLength=1;inp.className='xw-cell';
+      inp.dataset.r=r;inp.dataset.c=c;
+      inp.autocomplete='off';inp.spellcheck=false;
+      inp.addEventListener('click',()=>onCellClick(r,c,inp));
+      inp.addEventListener('keydown',e=>onKey(e,r,c));
+      inp.addEventListener('input',e=>{
+        inp.value=inp.value.toUpperCase().slice(-1);
+        inp.classList.remove('correct','wrong');
+        if(inp.value) advance(r,c);
+      });
+      wrap.appendChild(inp);
+      el.appendChild(wrap);
+    }
+  }
+  document.getElementById('total').textContent=WORDS.length;
+}
+
+function getInp(r,c){return document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);}
+
+function onCellClick(r,c,inp){
+  if(selected&&selected.r===r&&selected.c===c){
+    const cell=grid[r][c];
+    const hasA=cell.words.some(w=>w.dir==='across');
+    const hasD=cell.words.some(w=>w.dir==='down');
+    if(hasA&&hasD) currentDir=currentDir==='across'?'down':'across';
+  } else {
+    selected={r,c};
+    const cell=grid[r][c];
+    const hasA=cell.words.some(w=>w.dir==='across');
+    const hasD=cell.words.some(w=>w.dir==='down');
+    if(!hasA&&hasD) currentDir='down';
+    else if(hasA&&!hasD) currentDir='across';
+  }
+  highlight(r,c);
+  inp.focus();
+}
+
+function highlight(r,c){
+  document.querySelectorAll('.xw-cell').forEach(i=>i.classList.remove('hl'));
+  const cell=grid[r][c];
+  const wd=cell.words.find(w=>w.dir===currentDir)||cell.words[0];
+  if(!wd) return;
+  currentWord=WORDS.find(w=>w.num===wd.num&&w.dir===wd.dir);
+  if(!currentWord) return;
+  for(let i=0;i<currentWord.answer.length;i++){
+    const wr=currentWord.dir==='across'?currentWord.row:currentWord.row+i;
+    const wc=currentWord.dir==='across'?currentWord.col+i:currentWord.col;
+    const inp=getInp(wr,wc);
+    if(inp) inp.classList.add('hl');
+  }
+  document.querySelectorAll('.clue').forEach(e=>e.classList.remove('active'));
+  const ce=document.getElementById(`clue-${currentWord.dir}-${currentWord.num}`);
+  if(ce){ce.classList.add('active');ce.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+
+function advance(r,c){
+  if(!currentWord) return;
+  const nr=currentWord.dir==='across'?r:r+1;
+  const nc=currentWord.dir==='across'?c+1:c;
+  if(nr<ROWS&&nc<COLS&&grid[nr][nc]){
+    selected={r:nr,c:nc};highlight(nr,nc);
+    const inp=getInp(nr,nc);if(inp) inp.focus();
+  }
+}
+
+function onKey(e,r,c){
+  if(e.key==='Backspace'){
+    const inp=getInp(r,c);
+    if(inp.value===''){e.preventDefault();goBack(r,c);}
+    else{inp.value='';inp.classList.remove('correct','wrong','revealed');}
+    return;
+  }
+  if(e.key==='Tab'){e.preventDefault();nextWord(e.shiftKey?-1:1);return;}
+  const moves={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowDown:[1,0],ArrowUp:[-1,0]};
+  if(moves[e.key]){
+    e.preventDefault();
+    const [dr,dc]=moves[e.key];
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc]){
+      selected={r:nr,c:nc};highlight(nr,nc);getInp(nr,nc)?.focus();
+    }
+  }
+}
+
+function goBack(r,c){
+  if(!currentWord) return;
+  const nr=currentWord.dir==='across'?r:r-1;
+  const nc=currentWord.dir==='across'?c-1:c;
+  if(nr>=0&&nc>=0&&grid[nr][nc]){
+    selected={r:nr,c:nc};highlight(nr,nc);getInp(nr,nc)?.focus();
+  }
+}
+
+function nextWord(d){
+  const idx=WORDS.findIndex(w=>w===currentWord);
+  const next=WORDS[(idx+d+WORDS.length)%WORDS.length];
+  currentWord=next;currentDir=next.dir;
+  selected={r:next.row,c:next.col};
+  highlight(next.row,next.col);getInp(next.row,next.col)?.focus();
+}
+
+function renderClues(){
+  const ac=document.getElementById('across-clues');
+  const dc=document.getElementById('down-clues');
+  ac.innerHTML='';dc.innerHTML='';
+  WORDS.forEach(w=>{
+    const d=document.createElement('div');
+    d.className='clue';d.id=`clue-${w.dir}-${w.num}`;
+    d.innerHTML=`<span class="clue-n">${w.num}.</span><span>${w.clue}</span>`;
+    d.onclick=()=>{currentDir=w.dir;selected={r:w.row,c:w.col};highlight(w.row,w.col);getInp(w.row,w.col)?.focus();};
+    (w.dir==='across'?ac:dc).appendChild(d);
+  });
+}
+
+function checkAll(){
+  let solved=0;
+  WORDS.forEach(w=>{
+    let ok=true;
+    for(let i=0;i<w.answer.length;i++){
+      const r=w.dir==='across'?w.row:w.row+i;
+      const c=w.dir==='across'?w.col+i:w.col;
+      const inp=getInp(r,c);
+      if(!inp) continue;
+      if(inp.classList.contains('revealed')) continue;
+      if(inp.value.toUpperCase()===w.answer[i]){inp.classList.add('correct');inp.classList.remove('wrong');}
+      else if(inp.value){inp.classList.add('wrong');inp.classList.remove('correct');ok=false;}
+      else ok=false;
+    }
+    if(ok) {solved++;document.getElementById(`clue-${w.dir}-${w.num}`)?.classList.add('done');}
+  });
+  document.getElementById('solved').textContent=solved;
+  if(solved===WORDS.length) setTimeout(()=>document.getElementById('win').classList.add('show'),600);
+  else showToast(`${solved} / ${WORDS.length} words correct!`);
+}
+
+function revealWord(){
+  if(!currentWord){showToast('Select a word first!');return;}
+  const w=currentWord;
+  for(let i=0;i<w.answer.length;i++){
+    const r=w.dir==='across'?w.row:w.row+i;
+    const c=w.dir==='across'?w.col+i:w.col;
+    const inp=getInp(r,c);
+    if(inp){inp.value=w.answer[i];inp.classList.remove('correct','wrong');inp.classList.add('revealed');}
+  }
+  showToast('💡 Word revealed!');
+}
+
+function clearAll(){
+  document.querySelectorAll('.xw-cell').forEach(i=>{i.value='';i.classList.remove('correct','wrong','revealed','hl');});
+  document.querySelectorAll('.clue').forEach(e=>e.classList.remove('done','active'));
+  document.getElementById('solved').textContent='0';
+  selected=null;currentWord=null;
+}
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+renderGrid();
+renderClues();
+</script>
+</body>
+</html>
